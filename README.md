@@ -119,13 +119,3 @@ stay idle. Holding BOOT for 2 seconds opens an Xbox pairing window; you can
 ignore it.
 
 Debug messages: the board's UART port at 115200 baud.
-Tests (needs g++):  python3 -B Tests/test.py
-
-Status: built and checked in software. Pairing with a real Switch 2 and
-gameplay have not been tested.
-
-References
-  https://github.com/esp-cpp/espp/tree/57d2e5a5b629486285785d77635abe5101f6b4f8
-  https://github.com/espressif/esp-usb/tree/master/host/usb
-  https://github.com/espressif/esp-idf/releases/tag/v6.1.1
-  https://github.com/espressif/arduino-esp32/releases/tag/4.0.0
