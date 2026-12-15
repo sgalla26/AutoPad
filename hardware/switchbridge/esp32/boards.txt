@@ -1,0 +1,10 @@
+s3.name=AutoPad V3 (ESP32-S3)
+s3.build.core=pad
+s3.build.board=SWITCH2S3
+s3.build.mcu=esp32s3
+s3.build.f_cpu=240000000L
+s3.upload.tool=esptool_py
+s3.upload.tool.default=esptool_py
+s3.upload.speed=460800
+s3.upload.maximum_size=2097152
+s3.upload.maximum_data_size=327680
