@@ -14,6 +14,9 @@ Controller ──Bluetooth──▶ Fedora PC ──USB──▶ ESP32-S3 ──
 > [!NOTE]
 > **Status: working.** Tested on a real Switch 2. Pairing and gameplay work as expected.
 
+> [!NOTE]
+> I have plans to update the firmware in the future and rebuild it to fix or remove features that are no longer indended. There are currently no plans to add Windows or macOS support.
+
 ## Features
 
 - Works with any controller Linux sees as a standard gamepad: PlayStation 4/5, Xbox, Switch Pro, 8BitDo and others.
@@ -38,7 +41,7 @@ The PC has to stay on and connected to the board while you play.
 ## Quick start
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/AutoPad.git
+git clone https://github.com/sgalla26/AutoPad.git
 cd AutoPad
 bash flash.sh        # 1. write the firmware to the ESP32-S3 (first time only)
 python3 gui.py       # 2. open the control panel and start the relay
