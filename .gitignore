@@ -2,3 +2,6 @@ START_HERE.txt
 README.txt
 .vscode
 __pycache__
+
+# Desktop app builds are published on GitHub Releases, not committed
+*.AppImage

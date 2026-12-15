@@ -94,6 +94,8 @@ def discover(path):
 
 def run(port,path):
     serial=os.open(port,os.O_RDWR|os.O_NOCTTY|os.O_NONBLOCK)
+    try:fcntl.ioctl(serial,termios.TIOCEXCL)  # one relay per board
+    except OSError:pass
     tty.setraw(serial)
     attrs=termios.tcgetattr(serial)
     attrs[4]=attrs[5]=termios.B115200

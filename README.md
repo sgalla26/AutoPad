@@ -12,15 +12,16 @@ Controller ──Bluetooth──▶ Fedora PC ──USB──▶ ESP32-S3 ──
 > **This project is currently set up to run on Fedora Linux** (Workstation, or Atomic desktops such as Silverblue). The scripts and instructions assume Fedora and GNOME. Other Linux distributions will probably work but haven't been tested. Windows and macOS aren't supported.
 
 > [!NOTE]
-> **Status: working.** Tested on a real Switch 2. Pairing and gameplay work as expected.
+> I have plans to update the firmware in the future and rebuild it to fix or remove features that are no longer indended. There are currently no plans to add Windows or macOS support.
 
 > [!NOTE]
-> I have plans to update the firmware in the future and rebuild it to fix or remove features that are no longer indended. There are currently no plans to add Windows or macOS support.
+> **Status: working.** Tested on a real Switch 2. Pairing and gameplay work as expected.
 
 ## Features
 
 - Works with any controller Linux sees as a standard gamepad: PlayStation 4/5, Xbox, Switch Pro, 8BitDo and others.
-- A **control panel** in your browser shows whether the controller, PC, board and Switch 2 are connected, explains how to fix anything that isn't, and shows the buttons and stick movements being sent, live.
+- A **desktop app** you can open by double-clicking, with no terminal needed. Download `AutoPad-x86_64.AppImage` from the [latest release](https://github.com/sgalla26/AutoPad/releases/latest).
+- The same **control panel** is also available in your browser. Both show whether the controller, PC, board and Switch 2 are connected, explains how to fix anything that isn't, and shows the buttons and stick movements being sent, live.
 - A one-command **flash script** for Fedora. It installs its own copy of `esptool` if needed, with no `sudo` or `rpm-ostree` layering.
 - Only uses the Python standard library on the PC. Nothing to `pip install`.
 
@@ -44,8 +45,10 @@ The PC has to stay on and connected to the board while you play.
 git clone https://github.com/sgalla26/AutoPad.git
 cd AutoPad
 bash flash.sh        # 1. write the firmware to the ESP32-S3 (first time only)
-python3 gui.py       # 2. open the control panel and start the relay
+python3 gui.py       # 2. open the control panel (web version) and start the relay
 ```
+
+For the desktop app instead of the web panel, download [`AutoPad-x86_64.AppImage`](https://github.com/sgalla26/AutoPad/releases/latest/download/AutoPad-x86_64.AppImage) from the [latest release](https://github.com/sgalla26/AutoPad/releases/latest) and double-click it.
 
 Then pair the board with the Switch 2 (first time only, see [step 2](#2-pair-the-board-with-the-switch-2)).
 
@@ -95,22 +98,26 @@ Open **GNOME Settings → Bluetooth** and pair your controller (first time only)
 
 ### 4. Play
 
-```bash
-python3 gui.py
-```
+Open AutoPad in one of these ways. Both start the relay and show the same control panel. When all four boxes are green, your controller is reaching the Switch 2.
 
-The control panel opens in your browser and starts the relay. When all four boxes are green, your controller is reaching the Switch 2.
+| | Desktop app | Web panel |
+| --- | --- | --- |
+| **Open it** | Download [`AutoPad-x86_64.AppImage`](https://github.com/sgalla26/AutoPad/releases/latest/download/AutoPad-x86_64.AppImage) from the [latest release](https://github.com/sgalla26/AutoPad/releases/latest), then double-click it in Files | Run `python3 gui.py` |
+| **Needs** | Nothing extra | Nothing extra (uses your browser) |
+| **Closing the window** | Stops the relay | The tab can be closed; the relay keeps running until you press **Quit** |
+| **Add to the app grid** | **⋯ → Add AutoPad to the app grid** | Run `python3 gui.py --install-launcher` once |
 
 > [!TIP]
-> To launch AutoPad from the GNOME app grid instead of a terminal, run this once:
-> ```bash
-> python3 gui.py --install-launcher
-> ```
+> If double-clicking the AppImage does nothing, right-click it, open **Properties**, and turn on **Executable as Program**. You can also run `chmod +x AutoPad-x86_64.AppImage` once.
+
+Use only one at a time: the desktop app, the web panel, or `start.sh`. The board can only be used by one of them, and the others will show it as *in use*.
 
 > [!NOTE]
 > **The board must be plugged into your PC when it powers on or resets.** About a second after startup it checks for a computer on its USB port. If there isn't one, it switches to a different mode and the relay won't work. Tap **RESET** with the PC connected to fix it.
 
 ## The control panel
+
+The desktop app and the web panel look and work the same way.
 
 | Area | What it shows |
 | --- | --- |
@@ -120,9 +127,9 @@ The control panel opens in your browser and starts the relay. When all four boxe
 | **Setup** | Pick a specific controller or board, or leave both on *Automatic* |
 | **Activity** | A log of connections and disconnections |
 
-- **Stop** pauses the relay. **Quit** closes AutoPad.
-- Closing the browser tab doesn't stop the relay, so a game won't cut out if the tab gets closed. Reopening the page or the app reconnects to it.
-- The panel only listens on your own computer (`127.0.0.1:8765`), and other websites can't send it commands.
+- **Stop** pauses the relay.
+- **Desktop app:** closing the window quits AutoPad.
+- **Web panel:** **Quit** closes AutoPad. Closing the browser tab doesn't stop the relay, so a game won't cut out if the tab gets closed. Reopening the page reconnects to it. The panel only listens on your own computer (`127.0.0.1:8765`), and other websites can't send it commands.
 
 ### Using a terminal instead
 
@@ -132,7 +139,7 @@ bash start.sh /dev/ttyACM0       # or choose the port
 bash start.sh /dev/ttyACM0 --device /dev/input/event12   # choose the controller too
 ```
 
-Don't run `start.sh` and the control panel at the same time, because they'd both try to use the board.
+Don't run `start.sh` at the same time as the desktop app or web panel.
 
 ## Button mapping
 
@@ -182,16 +189,33 @@ sudo usermod -aG dialout "$USER"
 
 ```
 .
-├── gui.py            Control panel: runs the relay and shows its status
+├── autopad_app.py    Desktop app source (Qt); the AppImage is on Releases
+├── gui.py            Web panel: same control panel in your browser
+├── autopad_core.py   Relay engine shared by the desktop app and web panel
 ├── relay.py          Reads the controller on the PC and sends it to the board
 ├── start.sh          Starts the relay in a terminal, without the panel
 ├── flash.sh          Writes the firmware in Flash/ to the ESP32-S3
 ├── SHA256SUMS        Checksums of the files in Flash/, checked by flash.sh
 ├── Flash/            Prebuilt firmware: app, bootloader and partition table
 ├── Source/           Firmware source code (ESP-IDF project)
+├── packaging/        Builds the AppImage, plus the app icon
 ├── Tests/            Tests that run on the PC, no board needed
 └── Licenses/         Licenses of the included libraries
 ```
+
+## Rebuilding the desktop app
+
+The desktop app is published on the [Releases page](https://github.com/sgalla26/AutoPad/releases/latest), not in the repository. `AutoPad-x86_64.AppImage` is built from `autopad_app.py`, `autopad_core.py` and `relay.py`. To build it yourself:
+
+```bash
+bash packaging/build-appimage.sh
+```
+
+It's written to the project folder as `AutoPad-x86_64.AppImage`, which `.gitignore` keeps out of commits. To publish a new version, attach that file to a new release.
+
+The first run needs an internet connection. It downloads PySide6, PyInstaller and appimagetool into `~/.cache/autopad-build` and installs nothing system-wide, so it works on Silverblue too. To run the desktop app from source without building, install PySide6 (`pip install --user pyside6-essentials`) and run `python3 autopad_app.py`.
+
+The AppImage is for x86_64 PCs and needs glibc 2.38 or newer (Fedora 39 or later).
 
 ## Rebuilding the firmware
 
