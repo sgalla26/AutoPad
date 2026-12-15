@@ -7,10 +7,6 @@ with tempfile.TemporaryDirectory() as d:
     subprocess.run(['g++','-std=c++17','-Wall','-Wextra',str(root/'Tests/decoders.cpp'),'-o',exe],check=True)
     frame=packet(1+4096+16384,(-32000,4200,0,32767))
     subprocess.run([exe],input=b'noise'+frame[:-1]+bytes([frame[-1]^1])+frame,check=True)
-with tempfile.TemporaryDirectory() as d:
-    exe=d+'/ps4'
-    subprocess.run(['g++','-std=c++17','-Wall','-Wextra',str(root/'Tests/ps4.cpp'),'-o',exe],check=True)
-    subprocess.run([exe],check=True)
 import relay, os, pty, threading, time, select, contextlib, io
 g=relay.Gamepad.__new__(relay.Gamepad)
 g.sony=True;g.fd=123;g.touch=None;g.axes=[]

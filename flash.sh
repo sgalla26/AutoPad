@@ -3,10 +3,8 @@
 #
 #   bash flash.sh                  # ESP32-S3 adapter, auto-detects the port
 #   bash flash.sh /dev/ttyACM0     # ESP32-S3 adapter on a specific port
-#   bash flash.sh --receiver /dev/ttyUSB0   # optional original-ESP32 receiver
 #
 # Options:
-#   --receiver   flash Optional_ESP32/ClassicReceiver.bin to an ORIGINAL ESP32
 #   --yes        skip the confirmation prompt
 #   --baud N     serial speed (default 460800; try 115200 if flashing fails)
 #
@@ -15,13 +13,12 @@
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 
-target=s3 port="" assume_yes=0 baud=460800
+port="" assume_yes=0 baud=460800
 while (($#)); do
   case "$1" in
-    --receiver) target=receiver ;;
     --yes|-y)   assume_yes=1 ;;
     --baud)     baud="${2:?--baud needs a value}"; shift ;;
-    -h|--help)  sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help)  sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*)         echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
     *)          port="$1" ;;
   esac
@@ -31,15 +28,9 @@ done
 die() { echo "Error: $*" >&2; exit 1; }
 
 # ---- what to write ---------------------------------------------------------
-if [[ $target == s3 ]]; then
-  chip=esp32s3
-  images=(0x0 Flash/bootloader.bin 0x8000 Flash/partition-table.bin 0x10000 Flash/Switch2S3.bin)
-  label="ESP32-S3 adapter (AutoPad V3)"
-else
-  chip=esp32
-  images=(0x1000 Optional_ESP32/bootloader.bin 0x8000 Optional_ESP32/partition-table.bin 0x10000 Optional_ESP32/ClassicReceiver.bin)
-  label="ORIGINAL ESP32 Classic receiver (never an S3)"
-fi
+chip=esp32s3
+images=(0x0 Flash/bootloader.bin 0x8000 Flash/partition-table.bin 0x10000 Flash/Switch2S3.bin)
+label="ESP32-S3 adapter (AutoPad V3)"
 
 for ((i = 1; i < ${#images[@]}; i += 2)); do
   [[ -f ${images[i]} ]] || die "missing ${images[i]} - unzip the whole project first."

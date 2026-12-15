@@ -103,7 +103,7 @@ def run(port,path):
     g=None
     history=None
     pending=b''
-    print('PS4: hold SHARE + PS until flashing. Pair Wireless Controller in GNOME Bluetooth.',flush=True)
+    print('Pair your controller in GNOME Settings > Bluetooth if it is not connected yet.',flush=True)
     try:
         while True:
             if select.select([serial],[],[],0)[0]:
