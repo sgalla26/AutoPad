@@ -1,121 +1,238 @@
-AutoPad V3  |  Bluetooth controller on Fedora -> ESP32-S3 -> Switch 2
-=====================================================================
+# AutoPad
 
-How it works
-------------
-Your controller connects to your Fedora PC over Bluetooth. relay.py reads
-it and sends the buttons and sticks to the ESP32-S3 over a USB cable. The
-S3 connects to the Switch 2 wirelessly and appears as a Switch 2 Pro
-Controller. One player. The PC must stay on while you play.
+Use a Bluetooth controller paired to your PC on a Nintendo Switch 2, with an ESP32-S3 board as the bridge.
 
-    controller --Bluetooth--> Fedora PC --USB--> ESP32-S3 --Bluetooth--> Switch 2
+The controller connects to your PC, a small relay program forwards its input over USB to the ESP32-S3, and the ESP32-S3 connects to the Switch 2 wirelessly as a **Switch 2 Pro Controller**.
 
-Files
------
-  flash.sh      Writes the firmware in Flash/ to the ESP32-S3.
-  start.sh      Starts the relay (same as python3 relay.py).
-  relay.py      Reads your controller on Fedora and feeds the S3.
-  Flash/        The prebuilt firmware: app, bootloader and partition table.
-  SHA256SUMS    Fingerprints of the files in Flash/, checked by flash.sh.
-  Source/       Firmware source code (only needed to change and rebuild it).
-  Tests/        Checks you can run on the PC without a board.
-  Licenses/     Licenses of the included libraries.
+```
+Controller ──Bluetooth──▶ Fedora PC ──USB──▶ ESP32-S3 ──Bluetooth──▶ Switch 2
+```
 
+> [!IMPORTANT]
+> **This project is currently set up to run on Fedora Linux** (Workstation, or Atomic desktops such as Silverblue). The scripts and instructions assume Fedora and GNOME. Other Linux distributions will probably work but haven't been tested. Windows and macOS aren't supported.
 
-1. FLASH THE FIRMWARE (once)
-----------------------------
-Use an ESP32-S3 board with 4 MB or more of flash, such as an N16R8. This
-replaces the bootloader, partition table and app. A saved Switch pairing is
-kept (no full erase). Do not use with secure boot or flash encryption on.
+> [!NOTE]
+> **Status: working.** Tested on a real Switch 2. Pairing and gameplay work as expected.
 
-Connect the S3's native USB port (often labelled USB, not UART/COM) to the
-PC with a data cable. In a terminal in this folder run:
-    bash flash.sh
-Type yes when asked. Tap RESET afterwards if the board does not restart.
+## Features
 
-  * esptool missing: the script offers to install it for your user only,
-    under ~/.local/share/autopad. No sudo or rpm-ostree layering.
-  * Permission denied on the port: the script offers a temporary fix
-    (sudo setfacl). For a permanent fix on Silverblue, run once, then log
-    out and back in:
-        grep -E '^dialout:' /usr/lib/group | sudo tee -a /etc/group
-        sudo usermod -aG dialout "$USER"
-  * Board not found or flashing fails: hold BOOT, tap RESET, release BOOT,
-    run it again. If it still fails: bash flash.sh --baud 115200
+- Works with any controller Linux sees as a standard gamepad: PlayStation 4/5, Xbox, Switch Pro, 8BitDo and others.
+- A **control panel** in your browser shows whether the controller, PC, board and Switch 2 are connected, explains how to fix anything that isn't, and shows the buttons and stick movements being sent, live.
+- A one-command **flash script** for Fedora. It installs its own copy of `esptool` if needed, with no `sudo` or `rpm-ostree` layering.
+- Only uses the Python standard library on the PC. Nothing to `pip install`.
 
+**Not supported:** rumble, motion controls, controller battery level, multiple players.
 
-2. PAIR THE S3 WITH THE SWITCH 2 (once)
----------------------------------------
-Keep the S3 plugged into the PC. On the Switch 2 open Controllers > Change
-Grip/Order, then tap RESET on the S3 and wait for it to appear. The S3
-presses L+R for about a second to register itself; you don't press anything.
-Afterwards, if the console is asleep, tap BOOT on the S3 to wake it.
+## Requirements
 
+| What | Details |
+| --- | --- |
+| PC | Fedora Linux with Python 3 and Bluetooth |
+| Board | ESP32-S3 with **4 MB or more** of flash (e.g. an N16R8 dev board) |
+| Cable | USB **data** cable for the board's native USB port (not a charge-only cable) |
+| Controller | Any Bluetooth controller that pairs with Fedora |
+| Console | Nintendo Switch 2 |
 
-3. PLAY
--------
-a. The S3 must be plugged into the PC when it starts. About a second after
-   power-up or RESET it checks for a computer on its USB port. If none is
-   found it switches to a mode for plugging a controller into the board
-   (not used here) and the relay will not work. Fix: tap RESET with the PC
-   connected.
-b. Pair your controller in GNOME Settings > Bluetooth (first time only).
-   PS4: hold SHARE + PS until the light flashes. PS5: hold Create + PS.
-c. Run:
-       bash start.sh
-   It finds the S3 if only one is plugged in; otherwise pass the port:
-       bash start.sh /dev/ttyACM0
-d. Wait for "Using <controller name>". Press a button; the terminal prints
-   it, e.g. "Buttons: A". Ctrl+C stops the relay.
+The PC has to stay on and connected to the board while you play.
 
-Status lines from the S3:
-  "Switch: streaming | S3 input: Fedora"  everything is working.
-  "Switch: waiting"     the S3 is not connected to the console (see step 2).
-  "S3 input: idle"      the S3 is not receiving controller data.
+## Quick start
 
-Which controller is used: the first one Linux shows as a standard gamepad,
-preferring PlayStation controllers. To pick one yourself, find its event
-node (for example with: ls -l /dev/input/by-id/) and run:
-    bash start.sh /dev/ttyACM0 --device /dev/input/event12
-Run as your normal user, not root. The relay doesn't take exclusive control
-of the controller, so close games or Steam if they react to it too.
+```bash
+git clone https://github.com/YOUR-USERNAME/AutoPad.git
+cd AutoPad
+bash flash.sh        # 1. write the firmware to the ESP32-S3 (first time only)
+python3 gui.py       # 2. open the control panel and start the relay
+```
 
+Then pair the board with the Switch 2 (first time only, see [step 2](#2-pair-the-board-with-the-switch-2)).
 
-4. BUTTONS
-----------
-Buttons match by position, like on a Switch:
-  PS Circle / Xbox B -> A        PS Cross    / Xbox A -> B
-  PS Triangle / Xbox Y -> X      PS Square   / Xbox X -> Y
-Sticks, D-pad, stick clicks, bumpers, triggers, Start/Options -> +,
-Select/Share -> -, PS/Guide -> Home, touchpad click -> Capture.
-Not supported: rumble, motion controls, controller battery level.
+## Setup
 
-To change the mapping (Xbox letters instead of positions, inverted Y,
-deadzone), edit the settings at the top of Source/Switch2S3.ino and rebuild
-(section 5). flash.sh always writes the prebuilt image in Flash/.
+### 1. Flash the firmware
 
+Plug the ESP32-S3's **native USB** port (often labelled `USB`, not `UART` or `COM`) into your PC, then run:
 
-5. REBUILDING THE FIRMWARE (optional)
--------------------------------------
-Source/ is an ESP-IDF 6.1.1 project for the ESP32-S3. In an activated
-ESP-IDF 6.1.1 environment run, inside Source/:
-    idf.py build
-Then copy build/Switch2S3.bin, build/bootloader/bootloader.bin and
-build/partition_table/partition-table.bin into Flash/, regenerate the
-checksums and flash:
-    sha256sum Flash/*.bin > SHA256SUMS
-    bash flash.sh
+```bash
+bash flash.sh
+```
 
-Layout: Source/Switch2S3.ino is the main loop and settings (included by
-Source/main/main.cpp). Controller.cpp sets up the Switch 2 connection,
-Inputs.cpp picks the input source and receives relay data, and the libraries
-are in Source/components (Arduino-ESP32 core 4.0.0, esp-nimble-cpp 2.6.0,
-Espressif USB host 1.6.1, espp switch2_pro 1.5.1).
+Type `yes` when asked, and tap **RESET** on the board afterwards if it doesn't restart on its own.
 
-The prebuilt firmware also contains input modes this setup doesn't use:
-a controller plugged into the board, an Xbox controller over Bluetooth LE,
-and a second-ESP32 receiver on GPIO18. While the relay is sending data they
-stay idle. Holding BOOT for 2 seconds opens an Xbox pairing window; you can
-ignore it.
+- The script finds the board automatically. To choose the port yourself: `bash flash.sh /dev/ttyACM0`
+- It checks the firmware files against `SHA256SUMS` before writing them.
+- This replaces the bootloader, partition table and app. A saved Switch 2 pairing is kept (no full erase).
+- Don't use it on boards with secure boot or flash encryption enabled.
 
-Debug messages: the board's UART port at 115200 baud.
+<details>
+<summary><b>Flashing problems</b></summary>
+
+- **Board not found or flashing fails:** hold **BOOT**, tap **RESET**, release **BOOT**, then run the script again.
+- **Still failing:** try a slower speed with `bash flash.sh --baud 115200`, a different cable, or a different USB port.
+- **Permission denied:** the script offers a temporary fix. See [Serial port permissions](#serial-port-permissions) for a permanent one.
+
+</details>
+
+### 2. Pair the board with the Switch 2
+
+1. Keep the board plugged into your PC.
+2. On the Switch 2, open **Controllers → Change Grip/Order**.
+3. Tap **RESET** on the board and wait for it to appear. The board presses L + R by itself to register, so you don't need to press anything.
+
+After that, if the console is asleep, tap **BOOT** on the board to wake it.
+
+### 3. Pair your controller with Fedora
+
+Open **GNOME Settings → Bluetooth** and pair your controller (first time only).
+
+| Controller | Pairing mode |
+| --- | --- |
+| PlayStation 4 | Hold **SHARE + PS** until the light flashes |
+| PlayStation 5 | Hold **Create + PS** until the light flashes |
+| Xbox | Hold the **pair** button until the logo flashes quickly |
+
+### 4. Play
+
+```bash
+python3 gui.py
+```
+
+The control panel opens in your browser and starts the relay. When all four boxes are green, your controller is reaching the Switch 2.
+
+> [!TIP]
+> To launch AutoPad from the GNOME app grid instead of a terminal, run this once:
+> ```bash
+> python3 gui.py --install-launcher
+> ```
+
+> [!NOTE]
+> **The board must be plugged into your PC when it powers on or resets.** About a second after startup it checks for a computer on its USB port. If there isn't one, it switches to a different mode and the relay won't work. Tap **RESET** with the PC connected to fix it.
+
+## The control panel
+
+| Area | What it shows |
+| --- | --- |
+| **Status boxes** | Controller → This PC → Board → Switch 2, each green, yellow or red |
+| **What to do next** | How to fix anything that isn't green |
+| **What the Switch 2 receives** | Live buttons and sticks, with your controller's button names under the Switch ones |
+| **Setup** | Pick a specific controller or board, or leave both on *Automatic* |
+| **Activity** | A log of connections and disconnections |
+
+- **Stop** pauses the relay. **Quit** closes AutoPad.
+- Closing the browser tab doesn't stop the relay, so a game won't cut out if the tab gets closed. Reopening the page or the app reconnects to it.
+- The panel only listens on your own computer (`127.0.0.1:8765`), and other websites can't send it commands.
+
+### Using a terminal instead
+
+```bash
+bash start.sh                    # finds the board automatically
+bash start.sh /dev/ttyACM0       # or choose the port
+bash start.sh /dev/ttyACM0 --device /dev/input/event12   # choose the controller too
+```
+
+Don't run `start.sh` and the control panel at the same time, because they'd both try to use the board.
+
+## Button mapping
+
+Buttons are matched by **position**, the way Switch games expect:
+
+| Switch 2 | PlayStation | Xbox |
+| --- | --- | --- |
+| A | Circle | B |
+| B | Cross | A |
+| X | Triangle | Y |
+| Y | Square | X |
+| L / R | L1 / R1 | LB / RB |
+| ZL / ZR | L2 / R2 | LT / RT |
+| − / + | Share (Create) / Options | View / Menu |
+| Home | PS | Guide |
+| Capture | Touchpad click | Share |
+
+Sticks, stick clicks and the D-pad map directly. To match Xbox **letters** instead of positions, invert the Y axis or change the stick deadzone, edit the settings at the top of `Source/Switch2S3.ino` and [rebuild the firmware](#rebuilding-the-firmware).
+
+## Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| No board detected | Use a data cable and the board's native USB port. |
+| Board is connected but not replying | Tap **RESET** with the PC connected. If that doesn't help, reflash with `bash flash.sh`. |
+| Switch 2 says "waiting" | Open **Change Grip/Order** on the console, then tap **RESET** on the board. |
+| No controller found | Turn the controller on or pair it in GNOME Settings → Bluetooth. |
+| Port is in use | Close `start.sh`, `relay.py`, `flash.sh` or any serial monitor. |
+| A game on the PC also reacts to the controller | Close it, or Steam. The relay doesn't take exclusive control of the controller. |
+
+### Serial port permissions
+
+If your user can't open `/dev/ttyACM0`, give yourself temporary access (it resets when you unplug the board):
+
+```bash
+sudo setfacl -m "u:$USER:rw" /dev/ttyACM0
+```
+
+For a permanent fix, add yourself to the `dialout` group and then log out and back in. On Fedora Atomic desktops (Silverblue, Kinoite and so on), the group has to be copied into `/etc/group` first:
+
+```bash
+grep -E '^dialout:' /usr/lib/group | sudo tee -a /etc/group   # Atomic desktops only
+sudo usermod -aG dialout "$USER"
+```
+
+## Project structure
+
+```
+.
+├── gui.py            Control panel: runs the relay and shows its status
+├── relay.py          Reads the controller on the PC and sends it to the board
+├── start.sh          Starts the relay in a terminal, without the panel
+├── flash.sh          Writes the firmware in Flash/ to the ESP32-S3
+├── SHA256SUMS        Checksums of the files in Flash/, checked by flash.sh
+├── Flash/            Prebuilt firmware: app, bootloader and partition table
+├── Source/           Firmware source code (ESP-IDF project)
+├── Tests/            Tests that run on the PC, no board needed
+└── Licenses/         Licenses of the included libraries
+```
+
+## Rebuilding the firmware
+
+You only need this to change the firmware; `flash.sh` always writes the prebuilt image in `Flash/`.
+
+`Source/` is an [ESP-IDF 6.1.1](https://github.com/espressif/esp-idf/releases/tag/v6.1.1) project for the ESP32-S3. In an activated ESP-IDF 6.1.1 environment:
+
+```bash
+cd Source
+idf.py build
+cp build/Switch2S3.bin build/bootloader/bootloader.bin build/partition_table/partition-table.bin ../Flash/
+cd ..
+sha256sum Flash/*.bin > SHA256SUMS
+bash flash.sh
+```
+
+| File | Purpose |
+| --- | --- |
+| `Source/Switch2S3.ino` | Main loop and settings (included by `main/main.cpp`) |
+| `Source/main/Controller.cpp` | Sets up the Switch 2 Pro Controller connection |
+| `Source/main/Inputs.cpp` | Picks the input source and receives data from the PC |
+| `Source/components/` | Libraries: Arduino-ESP32 core 4.0.0, esp-nimble-cpp 2.6.0, Espressif USB host 1.6.1, espp `switch2_pro` 1.5.1 |
+
+The prebuilt firmware also contains input modes this setup doesn't use: a controller plugged directly into the board, an Xbox controller over Bluetooth LE, and a second ESP32 receiver on GPIO18. They stay idle while the relay is sending data. Holding **BOOT** for 2 seconds opens an Xbox pairing window, which you can ignore.
+
+Debug messages come out of the board's UART port at 115200 baud.
+
+### Running the tests
+
+The tests need `g++` (`sudo dnf install gcc-c++`, or run them in a toolbox on Atomic desktops):
+
+```bash
+python3 -B Tests/test.py
+```
+
+## Credits and licenses
+
+Built on:
+
+- [espp](https://github.com/esp-cpp/espp/tree/57d2e5a5b629486285785d77635abe5101f6b4f8), including the `switch2_pro` component that emulates the Switch 2 Pro Controller
+- [ESP-IDF](https://github.com/espressif/esp-idf/releases/tag/v6.1.1) and [esp-usb](https://github.com/espressif/esp-usb/tree/master/host/usb) by Espressif
+- [Arduino-ESP32](https://github.com/espressif/arduino-esp32/releases/tag/4.0.0)
+- [esp-nimble-cpp](https://github.com/h2zero/esp-nimble-cpp)
+
+The licenses for the included libraries are in [`Licenses/`](Licenses/).
+
+This project isn't affiliated with or endorsed by Nintendo. Nintendo Switch is a trademark of Nintendo.
